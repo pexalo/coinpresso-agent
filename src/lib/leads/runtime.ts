@@ -15,6 +15,28 @@ export interface AppSettings {
   exclude?: string[];
   /** Google Sheet id (or full link) of the sales tracker */
   sheetId?: string;
+  /** IANA time zone for the run time, "today" and the budget day/month */
+  timezone?: string;
+}
+
+export const TIMEZONES: [string, string][] = [
+  ['Asia/Bangkok', 'Indochina time — Phuket, Bangkok, Ho Chi Minh (UTC+7)'],
+  ['Asia/Kuala_Lumpur', 'Kuala Lumpur, Singapore (UTC+8)'],
+  ['Asia/Jakarta', 'Jakarta (UTC+7)'],
+  ['Asia/Hong_Kong', 'Hong Kong (UTC+8)'],
+  ['Asia/Dubai', 'Dubai (UTC+4)'],
+  ['Europe/London', 'London (UTC+0/+1)'],
+  ['Pacific/Auckland', 'Auckland (UTC+12/+13)'],
+  ['UTC', 'UTC'],
+];
+
+export function validTimezone(tz: string) {
+  try {
+    new Intl.DateTimeFormat('en-GB', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 const ENV_DEFAULTS = {
@@ -24,6 +46,7 @@ const ENV_DEFAULTS = {
   xMaxPostsPerRun: config.xMaxPostsPerRun,
   exclude: [...config.exclude],
   sheetId: config.sheet.spreadsheetId,
+  timezone: config.timezone,
 };
 
 const file = (name: string) => {
@@ -67,6 +90,7 @@ export function applyAppSettings() {
   config.xMaxPostsPerRun = s.xMaxPostsPerRun ?? ENV_DEFAULTS.xMaxPostsPerRun;
   config.exclude = s.exclude ?? ENV_DEFAULTS.exclude;
   config.sheet.spreadsheetId = s.sheetId || ENV_DEFAULTS.sheetId;
+  config.timezone = s.timezone && validTimezone(s.timezone) ? s.timezone : ENV_DEFAULTS.timezone;
 }
 
 /** "https://docs.google.com/spreadsheets/d/<id>/edit…" or a bare id → id */

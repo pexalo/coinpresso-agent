@@ -21,7 +21,7 @@ export const config = {
   clientRef: env('LEADS_CLIENT_REF', 'coinpresso'),
   /** DATA_DIR/leads (a Railway volume in production); mock runs use a separate folder */
   dataDir: path.join(dataDir('leads'), mock ? 'mock' : '.'),
-  timezone: env('LEADS_TZ', 'Asia/Kuala_Lumpur'),
+  timezone: env('LEADS_TZ', 'Asia/Bangkok'),
   /** cron in LEADS_TZ — default 07:40 every day */
   schedule: env('LEADS_CRON', '40 7 * * *'),
   dailyTarget: num('LEADS_PER_DAY', 30),

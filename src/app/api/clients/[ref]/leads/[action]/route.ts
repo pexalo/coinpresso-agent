@@ -8,7 +8,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getClient, hasModule } from "@/lib/clients";
 import { config } from "@/lib/leads/config";
 import { flushPendingToSheet, runPipeline, syncStages } from "@/lib/leads/pipeline";
-import { applyAppSettings, cronToRunTime, resetAppSettings, saveAppSettings, sheetIdFrom } from "@/lib/leads/runtime";
+import { applyAppSettings, cronToRunTime, resetAppSettings, saveAppSettings, sheetIdFrom, validTimezone } from "@/lib/leads/runtime";
 import { store } from "@/lib/leads/store";
 import { localDay } from "@/lib/leads/time";
 
@@ -104,6 +104,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ref
         runTime: /^([01]\d|2[0-3]):[0-5]\d$/.test(runTime) ? runTime : undefined,
         exclude,
         sheetId: sheetId || undefined,
+        timezone: validTimezone(String(form.get("timezone") ?? "")) ? String(form.get("timezone")) : undefined,
       });
       return back(`${base}/settings`, { msg: `Saved. Next run at ${cronToRunTime(config.schedule) ?? config.schedule} ${config.timezone}.` });
     }

@@ -1,7 +1,7 @@
 import { canCallModels } from "@/lib/providers/routing";
 import { alertsConfigured } from "@/lib/leads/alerts";
 import { config } from "@/lib/leads/config";
-import { appSettings, cronToRunTime } from "@/lib/leads/runtime";
+import { appSettings, cronToRunTime, TIMEZONES } from "@/lib/leads/runtime";
 import { serviceAccountEmail, sheetConfigured } from "@/lib/leads/sheet";
 import { PageHead, Saved, btnDanger, btnGhost, btnPrimary, input, label } from "@/components/leads/LeadUi";
 
@@ -46,7 +46,14 @@ export default async function LeadSettingsPage({
           <label className={label}>Leads per day<input className={input} type="number" name="dailyTarget" min={1} max={100} defaultValue={config.dailyTarget} required /></label>
           <label className={label}>Projects researched per run<input className={input} type="number" name="enrichPool" min={1} max={150} defaultValue={config.enrichPool} required />
             <span className="normal-case tracking-normal text-[11px] text-[var(--ink-4)]">the best “leads per day” are kept · ~$0.10–0.30 each</span></label>
-          <label className={label}>Daily run time ({config.timezone})<input className={input} type="time" name="runTime" defaultValue={cronToRunTime(config.schedule) ?? "07:40"} required /></label>
+          <label className={label}>Daily run time<input className={input} type="time" name="runTime" defaultValue={cronToRunTime(config.schedule) ?? "07:40"} required /></label>
+          <label className={label}>Time zone
+            <select className={input} name="timezone" defaultValue={config.timezone}>
+              {(TIMEZONES.some(([z]) => z === config.timezone) ? TIMEZONES : [[config.timezone, config.timezone] as [string, string], ...TIMEZONES]).map(([z, l]) => (
+                <option key={z} value={z}>{l}</option>
+              ))}
+            </select>
+            <span className="normal-case tracking-normal text-[11px] text-[var(--ink-4)]">for the run time, “today” and the budget day/month</span></label>
           <label className={label}>X posts read per run<input className={input} type="number" name="xMaxPostsPerRun" min={0} max={1000} step={10} defaultValue={config.xMaxPostsPerRun} required />
             <span className="normal-case tracking-normal text-[11px] text-[var(--ink-4)]">$0.005 each · 0 turns X search off</span></label>
           <label className={`${label} sm:col-span-2 lg:col-span-4`}>Sales tracker — Google Sheet link
