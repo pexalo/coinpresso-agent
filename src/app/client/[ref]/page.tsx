@@ -19,7 +19,7 @@ export default async function ClientOverviewPage({
     <div className="space-y-6 pt-2">
       <div>
         <Link href="/" className="text-[11px] text-[var(--ink-3)] hover:text-[var(--accent)]">
-          ← Clients
+          ← Home
         </Link>
         <h1 className="text-2xl font-extrabold tracking-tight mt-1.5">
           {client.name}

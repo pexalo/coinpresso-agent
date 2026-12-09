@@ -82,6 +82,12 @@ export default function ClientSidebar({
 
   const body = (
     <>
+      <Link
+        href="/"
+        className="block px-3 py-2 rounded-lg text-[13px] font-semibold whitespace-nowrap text-[var(--ink-3)] hover:text-[var(--ink)] hover:bg-[var(--surface)] transition-colors lg:mb-1"
+      >
+        ← Home
+      </Link>
       {modules.map((m) => {
         const href = `${base}/${m.slug}`;
         const active = pathname.startsWith(href);

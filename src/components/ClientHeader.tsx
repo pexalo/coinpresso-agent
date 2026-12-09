@@ -35,9 +35,9 @@ export default function ClientHeader({ client }: { client: Client }) {
 
         <Link
           href="/"
-          className="hidden sm:block text-[11px] text-[var(--ink-4)] hover:text-[var(--accent)] transition-colors"
+          className="text-[12px] font-semibold px-3 py-1.5 rounded-lg border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--accent)] hover:border-[var(--accent)]/50 transition-colors"
         >
-          All clients
+          ← Home
         </Link>
 
         <div className="ml-auto flex items-center gap-3">
