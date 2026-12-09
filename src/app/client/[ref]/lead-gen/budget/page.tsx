@@ -3,6 +3,7 @@ import { budgetStatus } from "@/lib/leads/spend";
 import { store } from "@/lib/leads/store";
 import { daysInMonth } from "@/lib/leads/time";
 import { PageHead, Saved, btnPrimary, input, label, usd } from "@/components/leads/LeadUi";
+import { isAdmin } from "@/lib/portal-session";
 
 const LINE_LABELS: Record<string, string> = {
   research: "Claude — research",
@@ -52,6 +53,9 @@ export default async function BudgetPage({
     config.enrichPool * (config.reserve.research + 0.02) +
     config.xMaxPostsPerRun * (config.xPostPrice + (config.xBillExpandedUsers ? config.xUserPrice : 0));
   const lines = Object.entries(s.byLine).sort((a, z) => z[1] - a[1]);
+  // markup shown to the Pexalo login only, same rule as the API costs page
+  const admin = await isAdmin();
+  const markupPct = Math.max(0, Number(process.env.BILLING_MARKUP_PCT ?? 10) || 0);
 
   // spend per day chart
   const n = daysInMonth(s.month);
@@ -79,6 +83,29 @@ export default async function BudgetPage({
         <Stat lbl="Month projection" big={<span className={s.projectedMonth > b.monthlyBudgetUsd ? "text-[var(--danger)]" : ""}>{usd(s.projectedMonth)}</span>} sub={`at this month's average so far — the cap stops it at ${usd(b.monthlyBudgetUsd)}`} />
         <Stat lbl="Per run" big={avgRun !== undefined ? usd(avgRun) : "—"} sub={`${avgRun !== undefined ? `average of last ${runs.length} runs` : "no live runs yet"} · worst case ${usd(worstRun)}`} />
       </div>
+
+      {(() => {
+        const claude = (s.byLine.research ?? 0) + (s.byLine.triage ?? 0);
+        const search = s.byLine.web_search ?? 0;
+        const x = (s.byLine.x_posts ?? 0) + (s.byLine.x_users ?? 0) + (s.byLine.x_users_expanded ?? 0) + (s.byLine.check ?? 0);
+        const billed = claude + search;
+        return (
+          <div className="card overflow-hidden">
+            <div className="px-5 py-4 border-b border-[var(--line)] flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-bold text-sm">Billing — {s.month}</h2>
+              <a className="text-[12px] font-semibold text-[var(--accent)]" href={`/client/${ref}/costs`}>Monthly statement on API costs →</a>
+            </div>
+            <table className="w-full text-[12px]">
+              <tbody className="divide-y divide-[var(--line)]">
+                <tr><td className="px-5 py-2.5">Claude — research &amp; triage</td><td className="px-5 py-2.5 text-right tabular-nums">{usd(claude)}</td><td className="px-5 py-2.5 text-[var(--ink-3)]">billed by Pexalo</td></tr>
+                <tr><td className="px-5 py-2.5">Web search (via Claude)</td><td className="px-5 py-2.5 text-right tabular-nums">{usd(search)}</td><td className="px-5 py-2.5 text-[var(--ink-3)]">billed by Pexalo</td></tr>
+                <tr className="font-semibold"><td className="px-5 py-2.5">To bill Coinpresso{admin && markupPct ? ` (+${markupPct}% = ${usd(billed * (1 + markupPct / 100))})` : ""}</td><td className="px-5 py-2.5 text-right tabular-nums">{usd(billed)}</td><td className="px-5 py-2.5 text-[var(--ink-3)] font-normal">on the monthly statement as “Lead Generator”</td></tr>
+                <tr><td className="px-5 py-2.5">X API — posts &amp; profiles</td><td className="px-5 py-2.5 text-right tabular-nums">{usd(x)}</td><td className="px-5 py-2.5 text-[var(--ink-3)]">paid direct on Coinpresso&apos;s card at X — not re-billed</td></tr>
+              </tbody>
+            </table>
+          </div>
+        );
+      })()}
 
       <div className="card p-5">
         <h2 className="font-bold text-sm mb-4">Limits</h2>

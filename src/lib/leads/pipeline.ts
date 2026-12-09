@@ -170,7 +170,7 @@ async function doRun(trigger: RunRecord['trigger']): Promise<RunRecord> {
         id: run.id,
         claudeUsd: (b.research ?? 0) + (b.triage ?? 0),
         searchUsd: b.web_search ?? 0,
-        xUsd: (b.x_posts ?? 0) + (b.x_users ?? 0) + (b.x_users_expanded ?? 0),
+        // X is paid directly on Coinpresso's card — not re-billed
       }).catch((e) => run.errors.push(`Could not add this run to API costs: ${e.message}`));
     }
     await afterRun(run);

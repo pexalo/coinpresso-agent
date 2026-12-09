@@ -30,7 +30,7 @@ export const SPEND_LABELS: Record<SpendKind, string> = {
   "topic-suggest": "Topic suggestions for the blog queue",
   "doc-lessons": "Learning house rules from Liam's Doc edits",
   "removed-posts": "Posts deleted from the bin (their spend is kept)",
-  "lead-gen": "Lead Generator — research, web search and X data",
+  "lead-gen": "Lead Generator — Claude research & web search",
 };
 
 export interface SpendEntry {
@@ -137,15 +137,16 @@ export async function recordSpend(
 }
 
 /**
- * One line per Lead Generator run. Lead Gen meters its own calls (Claude tokens, web
- * search, X reads) at the moment they happen, so the run's totals are written as they are
- * rather than re-priced here. X data is a per-read data fee, so it sits with search.
+ * One line per Lead Generator run, so it lands on API costs and the monthly statement
+ * the same way the blog does. Only what Pexalo pays for is billed here: Claude tokens and
+ * web search. X data is charged to Coinpresso's own card on the X developer account, so it
+ * is NOT added — it would be billed twice.
  */
 export async function recordLeadGenSpend(
   clientRef: string,
-  run: { id: string; claudeUsd: number; searchUsd: number; xUsd: number }
+  run: { id: string; claudeUsd: number; searchUsd: number }
 ): Promise<void> {
-  const total = run.claudeUsd + run.searchUsd + run.xUsd;
+  const total = run.claudeUsd + run.searchUsd;
   if (total <= 0) return;
   const entry: SpendEntry = {
     at: new Date().toISOString(),
@@ -155,7 +156,7 @@ export async function recordLeadGenSpend(
     tokensOut: 0,
     searchRequests: 0,
     tokenCostUsd: run.claudeUsd,
-    searchCostUsd: run.searchUsd + run.xUsd,
+    searchCostUsd: run.searchUsd,
     note: `run ${run.id}`,
     totalUsd: total,
   };
