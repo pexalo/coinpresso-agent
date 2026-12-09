@@ -25,6 +25,8 @@ export const config = {
   /** cron in LEADS_TZ — default 07:40 every day */
   schedule: env('LEADS_CRON', '40 7 * * *'),
   dailyTarget: num('LEADS_PER_DAY', 30),
+  /** leads scoring below this after research are kept on the dashboard but not written to the sheet */
+  minScore: num('LEADS_MIN_SCORE', 40),
   /** how many candidates get the (paid) deep research step; the best `dailyTarget` are kept */
   enrichPool: num('LEADS_ENRICH_POOL', 40),
   /** defaults only — the Budget page overrides these (stored in data/settings.json) */

@@ -135,7 +135,10 @@ async function doRun(trigger: RunRecord['trigger']): Promise<RunRecord> {
     log(`researched ${leads.length} of ${pick.length}`);
 
     // 5. keep the best N and write them to the sheet
-    const keep = leads.sort((a, b) => b.score - a.score).slice(0, config.dailyTarget);
+    // weak or unverifiable leads (research scored them below LEADS_MIN_SCORE) never reach Liam's sheet
+    const weak = leads.filter((l) => l.score < config.minScore);
+    if (weak.length) log(`dropped ${weak.length} weak lead(s) below score ${config.minScore}: ${weak.map((l) => l.project).join(', ')}`);
+    const keep = leads.filter((l) => l.score >= config.minScore).sort((a, b) => b.score - a.score).slice(0, config.dailyTarget);
     if (sheetConfigured() && !config.mock && keep.length) {
       try {
         const rows = await appendLeads(keep);
