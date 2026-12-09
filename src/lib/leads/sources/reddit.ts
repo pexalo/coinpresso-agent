@@ -29,6 +29,8 @@ async function redditToken() {
 export async function redditThreads(maxAgeHours = 72): Promise<{ signals: Signal[]; errors: string[] }> {
   const signals: Signal[] = [];
   const errors: string[] = [];
+  // Reddit now blocks anonymous API access (403) — without an approved app, skip quietly
+  if (!config.redditClientId || !config.redditClientSecret) return { signals, errors };
   let tok: string | undefined;
   try {
     tok = await redditToken();
