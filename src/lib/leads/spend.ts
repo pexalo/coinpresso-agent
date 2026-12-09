@@ -119,3 +119,15 @@ export class Meter {
     return !this.canSpend(Math.min(config.reserve.triage, config.reserve.research));
   }
 }
+
+/** Lead Generator spend for one month (YYYY-MM, local time), by line. */
+export function leadCostsForMonth(month: string) {
+  const byLine: Record<string, number> = {};
+  let total = 0;
+  for (const [day, d] of Object.entries(store.ledger())) {
+    if (!day.startsWith(month)) continue;
+    total += d.total;
+    for (const [k, v] of Object.entries(d.lines)) byLine[k] = (byLine[k] ?? 0) + v;
+  }
+  return { byLine, total };
+}

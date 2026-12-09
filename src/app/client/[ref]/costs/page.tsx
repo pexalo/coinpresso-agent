@@ -11,6 +11,8 @@ import {
 import { SEARCH_PRICE_PER_1000, IMAGE_PRICES, PRICED_ON } from "@/lib/model-registry";
 import { PRICING } from "@/lib/models";
 import CostForecast from "@/components/CostForecast";
+import LeadCostBreakdown from "@/components/leads/LeadCostBreakdown";
+import { hasModule } from "@/lib/clients";
 import { listSpend, summarizeSpend, SPEND_LABELS } from "@/lib/spend-log";
 import { isAdmin } from "@/lib/portal-session";
 import { forecast, monthlyStatement, previousMonth } from "@/lib/costs";
@@ -85,6 +87,10 @@ export default async function CostsPage({
           cadence would cost per month.
         </p>
       </div>
+
+      {hasModule(client, "lead-gen") && (
+        <LeadCostBreakdown month={sp.month ? month : undefined} markupPct={markupPct} showMarkup={admin} href={`/client/${ref}/lead-gen/budget`} />
+      )}
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         {[
