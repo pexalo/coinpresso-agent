@@ -10,6 +10,7 @@ import { config } from "@/lib/leads/config";
 import { flushPendingToSheet, runPipeline, syncStages } from "@/lib/leads/pipeline";
 import { applyAppSettings, cronToRunTime, resetAppSettings, saveAppSettings, sheetIdFrom, validTimezone } from "@/lib/leads/runtime";
 import { store } from "@/lib/leads/store";
+import { sendLeadTelegram } from "@/lib/leads/alerts";
 import { localDay } from "@/lib/leads/time";
 
 export const runtime = "nodejs";
@@ -107,6 +108,24 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ref
         timezone: validTimezone(String(form.get("timezone") ?? "")) ? String(form.get("timezone")) : undefined,
       });
       return back(`${base}/settings`, { msg: `Saved. Next run at ${cronToRunTime(config.schedule) ?? config.schedule} ${config.timezone}.` });
+    }
+
+    case "telegram": {
+      const token = String(form.get("telegramBotToken") ?? "").trim();
+      const chatId = String(form.get("telegramChatId") ?? "").trim();
+      if (token && !/^\d+:[A-Za-z0-9_-]{20,}$/.test(token)) return back(`${base}/settings`, { err: "That bot token doesn't look right — copy it again from BotFather." });
+      if (chatId && !/^-?\d{5,20}$/.test(chatId)) return back(`${base}/settings`, { err: "Chat ID should be a number like -5500689088." });
+      if (form.get("clear") === "1") {
+        saveAppSettings({ telegramBotToken: undefined, telegramChatId: undefined });
+        return back(`${base}/settings`, { msg: "Telegram alerts turned off." });
+      }
+      // a blank token field keeps the saved one (it is never sent back to the page)
+      saveAppSettings({ ...(token ? { telegramBotToken: token } : {}), telegramChatId: chatId || undefined });
+      if (form.get("test") === "1") {
+        const r = await sendLeadTelegram("✅ Lead Generator is connected. Daily lead summaries will arrive here.");
+        return back(`${base}/settings`, r.ok ? { msg: "Saved — test message sent to the chat." } : { err: `Saved, but the test failed: ${r.detail}` });
+      }
+      return back(`${base}/settings`, { msg: "Telegram settings saved." });
     }
 
     case "sync": {

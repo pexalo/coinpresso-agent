@@ -17,6 +17,9 @@ export interface AppSettings {
   sheetId?: string;
   /** IANA time zone for the run time, "today" and the budget day/month */
   timezone?: string;
+  /** Lead Generator's own Telegram bot + chat (separate from the blog/daily report chat) */
+  telegramBotToken?: string;
+  telegramChatId?: string;
 }
 
 export const TIMEZONES: [string, string][] = [
@@ -107,7 +110,9 @@ export function saveAppSettings(patch: AppSettings) {
 }
 
 export function resetAppSettings() {
-  writeJson('app-settings.json', {});
+  // keep the Telegram connection — "reset" is about the agent's tuning, not its alerts
+  const { telegramBotToken, telegramChatId } = appSettings();
+  writeJson('app-settings.json', { telegramBotToken, telegramChatId });
   applyAppSettings();
 }
 

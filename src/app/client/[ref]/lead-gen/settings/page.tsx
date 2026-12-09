@@ -1,5 +1,5 @@
 import { canCallModels } from "@/lib/providers/routing";
-import { alertsConfigured } from "@/lib/leads/alerts";
+import { alertsConfigured, leadTelegram } from "@/lib/leads/alerts";
 import { config } from "@/lib/leads/config";
 import { appSettings, cronToRunTime, TIMEZONES } from "@/lib/leads/runtime";
 import { serviceAccountEmail, sheetConfigured } from "@/lib/leads/sheet";
@@ -19,9 +19,11 @@ export default async function LeadSettingsPage({
   const { ref } = await params;
   const sp = (await searchParams) ?? {};
   const api = `/api/clients/${ref}/leads`;
-  const overridden = Object.keys(appSettings()).length > 0;
+  const overridden = Object.keys(appSettings()).some((k) => !k.startsWith('telegram'));
   const sa = serviceAccountEmail();
   const tg = await alertsConfigured();
+  const tgSaved = leadTelegram();
+  const tgSettings = appSettings();
   const sheetUrl = config.sheet.spreadsheetId ? `https://docs.google.com/spreadsheets/d/${config.sheet.spreadsheetId}/edit` : "";
   const rows: [string, React.ReactNode][] = [
     ["Mode", config.mock ? <b key="m">MOCK — fixtures only, no paid calls</b> : "live"],
@@ -31,7 +33,7 @@ export default async function LeadSettingsPage({
     ["Reddit", <Status key="r" ok={!!config.redditClientId} yes="OAuth app" no="not set — Reddit skipped (it blocks anonymous access)" />],
     ["Google service account", sa ? <span key="s">{sa} <span className="text-[var(--ink-3)]">— share the tracker with this address as Editor</span></span> : <Status key="s" ok={false} no="none (set GOOGLE_SERVICE_ACCOUNT_B64)" />],
     ["Sales tracker", sheetConfigured() ? <a key="t" className="text-[var(--accent)]" href={sheetUrl} target="_blank" rel="noreferrer">open sheet → tab “{config.sheet.tab}”</a> : <Status key="t" ok={false} no="not connected — leads stay here until it is" />],
-    ["Telegram alerts", <Status key="g" ok={tg} yes="on — internal chat from workspace Settings" no="off — set the bot and internal chat in workspace Settings" />],
+    ["Telegram alerts", <Status key="g" ok={tg} yes="on — Lead Generator's own chat (below)" no="off — set the bot and chat below" />],
     ["Subreddits", config.subreddits.join(", ")],
   ];
 
@@ -67,6 +69,27 @@ export default async function LeadSettingsPage({
           </div>
         </form>
         <p className="text-[11.5px] text-[var(--ink-3)] mt-3">Budget limits are on the <a className="text-[var(--accent)]" href={`/client/${ref}/lead-gen/budget`}>Budget</a> page.</p>
+      </div>
+
+      <div className="card p-5">
+        <h2 className="font-bold text-sm mb-1">Telegram alerts</h2>
+        <p className="text-[11.5px] text-[var(--ink-3)] mb-4">
+          Lead Generator&apos;s own bot and chat — separate from the blog / daily report chat in workspace Settings. After each run: how many leads, the top 3, cost; plus failures and budget warnings.
+        </p>
+        <form method="post" action={`${api}/telegram`} className="grid sm:grid-cols-2 gap-4 items-start" autoComplete="off">
+          <label className={label}>Bot token
+            <input className={input} type="password" name="telegramBotToken" placeholder={tgSaved ? `saved ••••${tgSaved.token.slice(-4)} — leave blank to keep` : "123456789:AA… from @BotFather"} />
+          </label>
+          <label className={label}>Chat ID
+            <input className={input} name="telegramChatId" defaultValue={tgSettings.telegramChatId ?? ""} placeholder="-5500689088" />
+            <span className="normal-case tracking-normal text-[11px] text-[var(--ink-4)]">the group&apos;s id from getUpdates, minus sign included</span>
+          </label>
+          <div className="flex flex-wrap gap-2 sm:col-span-2">
+            <button name="test" value="1" className={btnPrimary}>Save &amp; send test</button>
+            <button className={btnGhost}>Save</button>
+            {tgSaved && <button name="clear" value="1" className={btnDanger}>Turn off</button>}
+          </div>
+        </form>
       </div>
 
       <div className="card p-5">
