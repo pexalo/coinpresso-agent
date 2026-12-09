@@ -30,6 +30,8 @@ const COLUMNS: Column[] = [
   { header: 'Notes', value: (l) => `${l.signal}. ${l.scoreReason}`.slice(0, 450) },
   // added by the agent
   { header: 'Date Added', value: (l) => l.day ?? localDay(l.createdAt) },
+  // when the news/post behind the lead came out — so stale leads are easy to spot
+  { header: 'Signal Date', value: (l) => (l.signalDate ? localDay(l.signalDate) : '') },
   { header: 'Lead Score', value: (l) => l.score },
   { header: 'Signal', value: (l) => l.signal },
   { header: 'Decision-maker Role', aliases: ['Role'], value: (l) => l.decisionMakerRole ?? '' },

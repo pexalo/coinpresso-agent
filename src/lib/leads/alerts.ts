@@ -1,5 +1,6 @@
 import { config } from './config';
 import { appSettings } from './runtime';
+import { localDay } from './time';
 
 /**
  * Lead Generator alerts go to ITS OWN Telegram bot and chat (Lead Generator → Settings),
@@ -40,4 +41,41 @@ export async function notify(text: string) {
   if (config.mock || !leadTelegram()) return;
   const r = await sendLeadTelegram(`Lead Generator\n${text}`);
   if (!r.ok) console.error('Lead Gen Telegram alert failed:', r.detail);
+}
+
+/** Post a list of leads to the Lead Generator chat, split to stay under Telegram's 4096-char limit. */
+export async function sendLeadDigest(
+  leads: import('./types').Lead[],
+  title: string,
+  sheetUrl?: string,
+): Promise<{ ok: boolean; detail: string }> {
+  const day = (iso?: string) => (iso ? localDay(iso) : '');
+  const blocks = leads.map((l, i) => {
+    const who = [l.decisionMaker, l.decisionMakerRole].filter(Boolean).join(', ');
+    const handles = [l.dmX && `X ${l.dmX}`, l.dmTelegram && `TG ${l.dmTelegram}`, l.dmEmail].filter(Boolean).join(' · ');
+    return [
+      `${i + 1}. ${l.project} (${l.score}) — ${l.signal}${l.signalDate ? ` · ${day(l.signalDate)}` : ''}`,
+      who && `👤 ${who}${handles ? ` · ${handles}` : ''}`,
+      !who && handles && `👤 ${handles}`,
+      [l.website, l.projectX].filter(Boolean).length ? `🌐 ${[l.website, l.projectX].filter(Boolean).join(' · ')}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+  });
+  const footer = sheetUrl ? `\n📄 Full details, openers and sources: ${sheetUrl}` : '';
+  const chunks: string[] = [];
+  let cur = `${title}\n`;
+  for (const b of blocks) {
+    if ((cur + '\n' + b).length > 3500) {
+      chunks.push(cur);
+      cur = '';
+    }
+    cur += `\n${b}\n`;
+  }
+  chunks.push(cur + footer);
+  for (const c of chunks) {
+    const r = await sendLeadTelegram(c.trim());
+    if (!r.ok) return r;
+  }
+  return { ok: true, detail: `Sent ${leads.length} lead(s) in ${chunks.length} message(s).` };
 }

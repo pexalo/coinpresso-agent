@@ -49,6 +49,12 @@ export function profileMentionsProject(
   return name.length >= 4 && compact.includes(name);
 }
 
+/** newest publish date among a lead's signals (ISO), if any */
+export function newestSignal(sig: Signal[]) {
+  const t = sig.map((s) => Date.parse(s.date)).filter((n) => Number.isFinite(n));
+  return t.length ? new Date(Math.max(...t)).toISOString() : undefined;
+}
+
 export async function research(
   c: Candidate,
   signals: Signal[],
@@ -177,6 +183,7 @@ export async function research(
     opener: cleanText(out.opener, 600) ?? '',
     nextAction: cleanText(out.nextAction, 200) ?? `Send opener via ${contactMethod}`,
     sources: [...new Set([...sig.map((s) => s.url), ...sources])].slice(0, 8),
+    signalDate: newestSignal(sig),
     redditThread: c.redditThread,
   };
   return lead;

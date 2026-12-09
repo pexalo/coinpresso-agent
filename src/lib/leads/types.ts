@@ -35,6 +35,8 @@ export interface Lead {
   createdAt: string; // ISO
   /** local day (LEADS_TZ) the lead was found — what the sheet and dashboard show */
   day?: string;
+  /** when the newest news item / post / thread behind this lead was published (ISO) */
+  signalDate?: string;
   runId: string;
   project: string;
   key: string;

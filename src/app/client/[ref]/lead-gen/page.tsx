@@ -3,8 +3,14 @@ import { store } from "@/lib/leads/store";
 import { localDay, localStamp } from "@/lib/leads/time";
 import type { Lead } from "@/lib/leads/types";
 import { PageHead, Saved, btnPrimary, btnGhost, input, usd } from "@/components/leads/LeadUi";
+import { leadTelegram } from "@/lib/leads/alerts";
 
 const leadDay = (l: Lead) => l.day ?? localDay(l.createdAt);
+const ageDays = (iso: string) => Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 86400_000));
+const ageLabel = (iso: string) => {
+  const d = ageDays(iso);
+  return d === 0 ? "today" : d === 1 ? "1 day old" : `${d} days old`;
+};
 const href = (u: string) => (/^https?:\/\//i.test(u) ? u : `https://${u}`);
 const xHref = (h: string) => `https://x.com/${h.replace(/^@/, "").split(" ")[0]}`;
 const tgHref = (h: string) => (h.startsWith("http") ? h : `https://t.me/${h.replace(/^@/, "")}`);
@@ -46,6 +52,11 @@ function LeadCard({ l, api, back }: { l: Lead; api: string; back: string }) {
           <h2 className="font-bold text-[15px]">{l.project}</h2>
           <span className="text-[10.5px] px-2 py-0.5 rounded-full bg-[var(--accent)]/12 border border-[var(--accent)]/30 text-[var(--accent)]">{l.signal}</span>
           {l.stage && <span className="text-[10.5px] px-2 py-0.5 rounded-full border border-[var(--line)] text-[var(--ink-2)]">{l.stage}</span>}
+          {l.signalDate && (
+            <span className={`text-[10.5px] px-2 py-0.5 rounded-full border ${ageDays(l.signalDate) > 3 ? "border-[var(--warning)]/50 text-[var(--warning)]" : "border-[var(--line)] text-[var(--ink-3)]"}`}>
+              news {localDay(l.signalDate)} · {ageLabel(l.signalDate)}
+            </span>
+          )}
           <span className="text-[11px] text-[var(--ink-4)]">{l.sheetRow ? `sheet row ${l.sheetRow}` : l.sheetPending ? "not in sheet yet" : ""}</span>
         </div>
         <p className="text-[12px] text-[var(--ink-3)] mt-1">{l.scoreReason}</p>
@@ -137,6 +148,12 @@ export default async function LeadsPage({
           <button className={btnGhost}>Show</button>
           <span className="text-[12px] text-[var(--ink-3)]">{list.length} leads</span>
         </form>
+        {leadTelegram() && list.length > 0 && (
+          <form method="post" action={`${api}/send-telegram`}>
+            <input type="hidden" name="day" value={day} />
+            <button className={btnGhost}>Send {day} to Telegram</button>
+          </form>
+        )}
         <form method="post" action={`${api}/run`} className="flex items-center gap-3">
           {last && (
             <span className="text-[11.5px] text-[var(--ink-3)]">

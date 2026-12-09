@@ -10,7 +10,7 @@ import { config } from "@/lib/leads/config";
 import { flushPendingToSheet, runPipeline, syncStages } from "@/lib/leads/pipeline";
 import { applyAppSettings, cronToRunTime, resetAppSettings, saveAppSettings, sheetIdFrom, validTimezone } from "@/lib/leads/runtime";
 import { store } from "@/lib/leads/store";
-import { sendLeadTelegram } from "@/lib/leads/alerts";
+import { sendLeadDigest, sendLeadTelegram } from "@/lib/leads/alerts";
 import { localDay } from "@/lib/leads/time";
 
 export const runtime = "nodejs";
@@ -126,6 +126,19 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ref
         return back(`${base}/settings`, r.ok ? { msg: "Saved — test message sent to the chat." } : { err: `Saved, but the test failed: ${r.detail}` });
       }
       return back(`${base}/settings`, { msg: "Telegram settings saved." });
+    }
+
+    case "send-telegram": {
+      const day = String(form.get("day") ?? "");
+      const list = store
+        .leads()
+        .filter((l) => (l.day ?? localDay(l.createdAt)) === day && l.score >= config.minScore)
+        .sort((a, b) => b.score - a.score);
+      const ret = `${base}?day=${encodeURIComponent(day)}`;
+      if (!list.length) return back(ret, { msg: "No leads on that day to send." });
+      const sheetUrl = config.sheet.spreadsheetId ? `https://docs.google.com/spreadsheets/d/${config.sheet.spreadsheetId}/edit` : undefined;
+      const r = await sendLeadDigest(list, `📋 ${list.length} leads — ${day}`, sheetUrl);
+      return back(ret, r.ok ? { msg: `${r.detail} to the Lead Generator Telegram chat.` } : { msg: `Telegram failed: ${r.detail}` });
     }
 
     case "sync": {

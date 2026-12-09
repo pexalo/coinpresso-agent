@@ -27,6 +27,8 @@ export const config = {
   dailyTarget: num('LEADS_PER_DAY', 30),
   /** leads scoring below this after research are kept on the dashboard but not written to the sheet */
   minScore: num('LEADS_MIN_SCORE', 40),
+  /** projects whose newest signal is older than this are skipped before research */
+  maxSignalAgeDays: num('LEADS_MAX_SIGNAL_AGE_DAYS', 7),
   /** how many candidates get the (paid) deep research step; the best `dailyTarget` are kept */
   enrichPool: num('LEADS_ENRICH_POOL', 40),
   /** defaults only — the Budget page overrides these (stored in data/settings.json) */

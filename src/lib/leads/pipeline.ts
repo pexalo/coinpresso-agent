@@ -1,7 +1,7 @@
 import { recordLeadGenSpend } from '@/lib/spend-log';
-import { notify } from './alerts';
+import { notify, sendLeadDigest } from './alerts';
 import { config } from './config';
-import { research } from './enrich/research';
+import { newestSignal, research } from './enrich/research';
 import { pool } from './http';
 import { applyAppSettings } from './runtime';
 import { preferenceBrief } from './learning';
@@ -117,7 +117,15 @@ async function doRun(trigger: RunRecord['trigger']): Promise<RunRecord> {
     log(`${fresh.length} new after de-dupe (${candidates.length - fresh.length} already known)`);
 
     // 4. research the best of them — each call is budget-guarded
-    const pick = fresh.slice(0, config.enrichPool);
+    // skip projects whose newest signal is too old to be worth contacting about
+    const byId = new Map(signals.map((s) => [s.id, s]));
+    const maxAge = config.maxSignalAgeDays * 86400_000;
+    const current = fresh.filter((c) => {
+      const d = newestSignal(c.signalIds.map((id) => byId.get(id)).filter((s): s is NonNullable<typeof s> => !!s));
+      return !d || Date.now() - Date.parse(d) <= maxAge;
+    });
+    if (current.length < fresh.length) log(`skipped ${fresh.length - current.length} with signals older than ${config.maxSignalAgeDays} days`);
+    const pick = current.slice(0, config.enrichPool);
     const leads: Lead[] = [];
     await pool(pick, 3, async (c) => {
       if (!meter.canSpend(config.reserve.research)) return;
@@ -184,26 +192,24 @@ async function doRun(trigger: RunRecord['trigger']): Promise<RunRecord> {
 async function afterRun(run: RunRecord) {
   if (config.mock) return;
   const s = budgetStatus();
-  const top = store
-    .leads()
-    .filter((l) => l.runId === run.id)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 3)
-    .map((l) => `• ${l.project} (${l.score}) — ${l.signal}`)
-    .join('\n');
   if (run.status === 'failed') {
     await notify(`❌ Run failed (${run.trigger})\n${run.errors.slice(-3).join('\n')}`);
   } else {
     await notify(
       [
         `✅ ${run.counts.written} new leads in "${config.sheet.tab}" · $${run.costUsd.toFixed(2)}`,
-        top,
         run.budgetStop && `⚠️ Stopped early: ${run.budgetStop}`,
         run.errors.length ? `${run.errors.length} issue(s) — see Runs page` : '',
       ]
         .filter(Boolean)
         .join('\n'),
     );
+    // then the leads themselves, so Liam can work them straight from Telegram
+    const runLeads = store.leads().filter((l) => l.runId === run.id).sort((a, b) => b.score - a.score);
+    if (runLeads.length) {
+      const sheetUrl = config.sheet.spreadsheetId ? `https://docs.google.com/spreadsheets/d/${config.sheet.spreadsheetId}/edit` : undefined;
+      await sendLeadDigest(runLeads, `📋 Today's leads — ${localDay()}`, sheetUrl).catch(() => undefined);
+    }
   }
   // monthly budget threshold alerts (once per threshold per month)
   const pct = (s.spentMonth / Math.max(0.01, s.settings.monthlyBudgetUsd)) * 100;
