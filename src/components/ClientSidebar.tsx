@@ -35,6 +35,12 @@ interface Section {
 }
 
 const SECTIONS: Record<string, Section[]> = {
+  "lead-gen": [
+    { slug: "", label: "Leads", step: 1, note: "Today's leads — rate them to teach the agent" },
+    { slug: "runs", label: "Runs", step: 2, note: "Each daily run, what it found and what it cost" },
+    { slug: "budget", label: "Budget", note: "Monthly and daily limits — paid calls stop at them" },
+    { slug: "settings", label: "Settings", note: "Leads per day, run time, sheet, exclusions" },
+  ],
   "crypto-pr": [
     { slug: "ideas", label: "Ideas", step: 1, note: "Scan the market for topics and titles" },
     { slug: "new", label: "New article", step: 2, note: "Or brief one by hand" },

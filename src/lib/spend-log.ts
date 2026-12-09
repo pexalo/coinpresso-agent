@@ -22,7 +22,7 @@ import { searchCost } from "./model-registry";
 
 const DIR = dataDir("spend-log");
 
-export type SpendKind = "ideas-scan" | "blog-plan" | "topic-suggest" | "doc-lessons" | "removed-posts";
+export type SpendKind = "ideas-scan" | "blog-plan" | "topic-suggest" | "doc-lessons" | "removed-posts" | "lead-gen";
 
 export const SPEND_LABELS: Record<SpendKind, string> = {
   "ideas-scan": "Ideation scans — topics & titles",
@@ -30,6 +30,7 @@ export const SPEND_LABELS: Record<SpendKind, string> = {
   "topic-suggest": "Topic suggestions for the blog queue",
   "doc-lessons": "Learning house rules from Liam's Doc edits",
   "removed-posts": "Posts deleted from the bin (their spend is kept)",
+  "lead-gen": "Lead Generator — research, web search and X data",
 };
 
 export interface SpendEntry {
@@ -133,6 +134,33 @@ export async function recordSpend(
   await fs.mkdir(DIR, { recursive: true });
   await fs.appendFile(fileFor(clientRef), JSON.stringify(entry) + "\n", "utf8");
   return entry;
+}
+
+/**
+ * One line per Lead Generator run. Lead Gen meters its own calls (Claude tokens, web
+ * search, X reads) at the moment they happen, so the run's totals are written as they are
+ * rather than re-priced here. X data is a per-read data fee, so it sits with search.
+ */
+export async function recordLeadGenSpend(
+  clientRef: string,
+  run: { id: string; claudeUsd: number; searchUsd: number; xUsd: number }
+): Promise<void> {
+  const total = run.claudeUsd + run.searchUsd + run.xUsd;
+  if (total <= 0) return;
+  const entry: SpendEntry = {
+    at: new Date().toISOString(),
+    kind: "lead-gen",
+    model: "various",
+    tokensIn: 0,
+    tokensOut: 0,
+    searchRequests: 0,
+    tokenCostUsd: run.claudeUsd,
+    searchCostUsd: run.searchUsd + run.xUsd,
+    note: `run ${run.id}`,
+    totalUsd: total,
+  };
+  await fs.mkdir(DIR, { recursive: true });
+  await fs.appendFile(fileFor(clientRef), JSON.stringify(entry) + "\n", "utf8");
 }
 
 export async function listSpend(clientRef: string): Promise<SpendEntry[]> {

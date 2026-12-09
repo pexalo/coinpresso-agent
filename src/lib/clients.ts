@@ -20,6 +20,7 @@ export type ModuleId =
   | "crypto-pr"
   | "own-blog"
   | "daily-report"
+  | "lead-gen"
   | "visibility"
   | "content-feed"
   | "citations"
@@ -58,6 +59,14 @@ export const MODULES: Record<ModuleId, ModuleDef> = {
     slug: "daily-report",
     summary:
       "The daily marketing report for a campaign — revenue, spend, attribution, anomalies and the actions arising.",
+    built: true,
+  },
+  "lead-gen": {
+    id: "lead-gen",
+    name: "Lead Generator",
+    slug: "lead-gen",
+    summary:
+      "Every morning: crypto projects that just raised, are launching, hiring marketing or asking for help — researched, scored and written to the sales tracker with the decision-maker, contacts and an opener.",
     built: true,
   },
   visibility: {
@@ -152,7 +161,7 @@ export const CLIENTS: Record<string, Client> = {
     gradient: ["#7FF4E1", "#895CFF"],
     logo: "/brand/clients/coinpresso.png",
     logoIncludesName: true,
-    modules: ["crypto-pr", "own-blog", "daily-report"],
+    modules: ["crypto-pr", "own-blog", "daily-report", "lead-gen"],
     campaigns: [
       {
         id: "moonberg",
